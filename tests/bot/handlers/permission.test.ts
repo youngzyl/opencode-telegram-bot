@@ -284,9 +284,15 @@ describe("bot/handlers/permission", () => {
       deleteMessage: vi.fn().mockResolvedValue(true),
     } as unknown as Context["api"];
 
-    await expect(
-      showPermissionRequest(botApi, 777, createPermissionRequest("perm-fail")),
-    ).rejects.toThrow("send failed");
+    await showPermissionRequest(botApi, 777, createPermissionRequest("perm-fail"));
+
+    await flushMicrotasks();
+
+    expect(mocked.permissionReplyMock).toHaveBeenCalledWith({
+      requestID: "perm-fail",
+      directory: "D:/repo",
+      reply: "reject",
+    });
 
     expect(permissionManager.isActive()).toBe(false);
     expect(interactionManager.getSnapshot()).toBeNull();

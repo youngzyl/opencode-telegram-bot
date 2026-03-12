@@ -24,6 +24,8 @@ const PERMISSION_NAME_KEYS: Record<string, I18nKey> = {
   list: "permission.name.list",
   task: "permission.name.task",
   lsp: "permission.name.lsp",
+  external_directory: "permission.name.external_directory",
+  opencode_config: "permission.name.opencode_config",
 };
 
 // Permission type emojis
@@ -39,6 +41,8 @@ const PERMISSION_EMOJIS: Record<string, string> = {
   list: "📂",
   task: "⚙️",
   lsp: "🔧",
+  external_directory: "📁",
+  opencode_config: "⚙️",
 };
 
 function getCallbackMessageId(ctx: Context): number | null {
@@ -235,25 +239,60 @@ export async function showPermissionRequest(
   const text = formatPermissionText(request);
   const keyboard = buildPermissionKeyboard();
 
+  let message;
   try {
-    const message = await bot.sendMessage(chatId, text, {
+    message = await bot.sendMessage(chatId, text, {
       reply_markup: keyboard,
       parse_mode: "Markdown",
     });
-
-    logger.debug(`[PermissionHandler] Message sent, messageId=${message.message_id}`);
-    permissionManager.startPermission(request, message.message_id);
-
-    syncPermissionInteractionState({
-      requestID: request.id,
-      messageId: message.message_id,
-    });
-
-    summaryAggregator.stopTypingIndicator();
   } catch (err) {
-    logger.error("[PermissionHandler] Failed to send permission message:", err);
-    throw err;
+    logger.error("[PermissionHandler] Markdown failed, trying plain text:", err);
+    try {
+      const plainText = formatPermissionTextPlain(request);
+      message = await bot.sendMessage(chatId, plainText, {
+        reply_markup: keyboard,
+      });
+    } catch (fallbackErr) {
+      logger.error("[PermissionHandler] Plain text fallback failed, auto-rejecting permission:", fallbackErr);
+      const currentProject = getCurrentProject();
+      const currentSession = getCurrentSession();
+      const directory = currentSession?.directory ?? currentProject?.worktree;
+
+      if (directory) {
+        safeBackgroundTask({
+          taskName: "permission.reply.fallback",
+          task: () =>
+            opencodeClient.permission.reply({
+              requestID: request.id,
+              directory,
+              reply: "reject",
+            }),
+          onSuccess: ({ error }) => {
+            if (error) {
+              logger.error("[PermissionHandler] Failed to auto-reject permission fallback:", error);
+            }
+          },
+        });
+      }
+      summaryAggregator.stopTypingIndicator();
+      return;
+    }
   }
+
+  logger.debug(`[PermissionHandler] Message sent, messageId=${message.message_id}`);
+  permissionManager.startPermission(request, message.message_id);
+
+  syncPermissionInteractionState({
+    requestID: request.id,
+    messageId: message.message_id,
+  });
+
+  summaryAggregator.stopTypingIndicator();
+}
+
+function escapeMarkdown(text: string): string {
+  // Legacy Markdown escapes: _, *, [, ], `
+  return text.replace(/([_*\[\]`\\])/g, "\\$1");
 }
 
 /**
@@ -262,7 +301,8 @@ export async function showPermissionRequest(
 function formatPermissionText(request: PermissionRequest): string {
   const emoji = PERMISSION_EMOJIS[request.permission] || "🔐";
   const nameKey = PERMISSION_NAME_KEYS[request.permission];
-  const name = nameKey ? t(nameKey) : request.permission;
+  const rawName = nameKey ? t(nameKey) : request.permission;
+  const name = escapeMarkdown(rawName);
 
   let text = t("permission.header", { emoji, name });
 
@@ -272,6 +312,28 @@ function formatPermissionText(request: PermissionRequest): string {
       // Escape backticks for Markdown code
       const escapedPattern = pattern.replace(/`/g, "\\`");
       text += `\`${escapedPattern}\`\n`;
+    });
+  }
+
+  return text;
+}
+
+/**
+ * Format permission request text (plain text fallback)
+ */
+function formatPermissionTextPlain(request: PermissionRequest): string {
+  const emoji = PERMISSION_EMOJIS[request.permission] || "🔐";
+  const nameKey = PERMISSION_NAME_KEYS[request.permission];
+  const name = nameKey ? t(nameKey) : request.permission;
+
+  // We use the localized header and strip markdown syntax (e.g., **) to make it plain text
+  const localizedHeader = t("permission.header", { emoji, name });
+  let text = localizedHeader.replace(/\*\*/g, "");
+
+  // Show patterns (commands/files)
+  if (request.patterns.length > 0) {
+    request.patterns.forEach((pattern) => {
+      text += `${pattern}\n`;
     });
   }
 

@@ -244,6 +244,8 @@ export const ru: I18nDictionary = {
   "permission.name.list": "List Directory",
   "permission.name.task": "Task",
   "permission.name.lsp": "LSP",
+  "permission.name.external_directory": "Внешняя директория",
+  "permission.name.opencode_config": "Конфигурация OpenCode",
 
   "question.inactive_callback": "Опрос неактивен",
   "question.processing_error_callback": "Ошибка при обработке",

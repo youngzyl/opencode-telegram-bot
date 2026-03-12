@@ -218,6 +218,8 @@ export const zh: I18nDictionary = {
   "permission.name.list": "列出目录",
   "permission.name.task": "任务",
   "permission.name.lsp": "LSP",
+  "permission.name.external_directory": "外部目录",
+  "permission.name.opencode_config": "OpenCode 配置",
 
   "question.inactive_callback": "投票已失效",
   "question.processing_error_callback": "处理错误",

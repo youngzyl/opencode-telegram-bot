@@ -255,6 +255,8 @@ export const de: I18nDictionary = {
   "permission.name.list": "Verzeichnis auflisten",
   "permission.name.task": "Task",
   "permission.name.lsp": "LSP",
+  "permission.name.external_directory": "Externes Verzeichnis",
+  "permission.name.opencode_config": "OpenCode-Konfiguration",
 
   "question.inactive_callback": "Umfrage ist inaktiv",
   "question.processing_error_callback": "Verarbeitungsfehler",
