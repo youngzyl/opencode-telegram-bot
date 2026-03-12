@@ -253,6 +253,8 @@ export const es: I18nDictionary = {
   "permission.name.list": "Listar directorio",
   "permission.name.task": "Tarea",
   "permission.name.lsp": "LSP",
+  "permission.name.external_directory": "Directorio externo",
+  "permission.name.opencode_config": "Configuración de OpenCode",
 
   "question.inactive_callback": "La encuesta está inactiva",
   "question.processing_error_callback": "Error de procesamiento",

@@ -243,6 +243,8 @@ export const en = {
   "permission.name.list": "List Directory",
   "permission.name.task": "Task",
   "permission.name.lsp": "LSP",
+  "permission.name.external_directory": "External Directory",
+  "permission.name.opencode_config": "OpenCode Config",
 
   "question.inactive_callback": "Poll is inactive",
   "question.processing_error_callback": "Processing error",
